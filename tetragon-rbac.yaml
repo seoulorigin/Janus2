@@ -1,0 +1,16 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: janus-tetragon-rbac
+subjects:
+  # [누구에게 권한을 줄 것인가?]
+  # cl-security 네임스페이스의 default 신분증(ServiceAccount)을 가진 파드들에게
+  - kind: ServiceAccount
+    name: default
+    namespace: cl-security
+roleRef:
+  # [어떤 권한을 줄 것인가?]
+  # 쿠버네티스 전체 최고 관리자 권한(cluster-admin)을 부여!
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io

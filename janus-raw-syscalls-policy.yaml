@@ -2,37 +2,30 @@ apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: janus-raw-syscalls-policy
-  namespace: cl-security
 spec:
-  # 1. 감시할 시스템 콜 이름 리스트 정의
-  lists:
-    - name: "janus-target-syscalls"
-      type: "syscalls"
-      values:
-        - "sys_read"
-        - "sys_write"
-        - "sys_poll"
-        - "sys_ioctl"
-        - "sys_sched_yield"
-        - "sys_sendto"
-        - "sys_recvfrom"
-        - "sys_futex"
-        - "sys_epoll_ctl"
-        - "sys_newfstatat"
-        - "sys_epoll_pwait"
-
-  # 2. raw_syscalls 관문에서 시스템 콜 번호(index 0) 추출 및 필터링
+  # podSelector를 지웠습니다! (노드의 모든 파드 감시)
+  
+  # Tetragon이 이름을 예쁘게 번역해서 파이썬에 전달해 주도록 개별 명시합니다.
   tracepoints:
-    - subsystem: "raw_syscalls"
-      event: "sys_enter"
-      args:
-        - index: 0   # ★ 핵심: 0번 인자(시스템 콜 ID)를 gRPC로 넘겨줌
-          type: "uint64"
-      selectors:
-        - matchNamespaces:
-          - "test"
-        - matchArgs:
-            - index: 0
-              operator: "InMap"
-              values:
-                - "list:janus-target-syscalls"
+    - subsystem: "syscalls"
+      event: "sys_enter_read"
+    - subsystem: "syscalls"
+      event: "sys_enter_write"
+    - subsystem: "syscalls"
+      event: "sys_enter_poll"
+    - subsystem: "syscalls"
+      event: "sys_enter_ioctl"
+    - subsystem: "syscalls"
+      event: "sys_enter_sched_yield"
+    - subsystem: "syscalls"
+      event: "sys_enter_sendto"
+    - subsystem: "syscalls"
+      event: "sys_enter_recvfrom"
+    - subsystem: "syscalls"
+      event: "sys_enter_futex"
+    - subsystem: "syscalls"
+      event: "sys_enter_epoll_ctl"
+    - subsystem: "syscalls"
+      event: "sys_enter_newfstatat"
+    - subsystem: "syscalls"
+      event: "sys_enter_epoll_pwait"
