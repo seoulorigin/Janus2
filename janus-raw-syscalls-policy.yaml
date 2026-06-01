@@ -1,0 +1,38 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: janus-raw-syscalls-policy
+  namespace: cl-security
+spec:
+  # 1. 감시할 시스템 콜 이름 리스트 정의
+  lists:
+    - name: "janus-target-syscalls"
+      type: "syscalls"
+      values:
+        - "sys_read"
+        - "sys_write"
+        - "sys_poll"
+        - "sys_ioctl"
+        - "sys_sched_yield"
+        - "sys_sendto"
+        - "sys_recvfrom"
+        - "sys_futex"
+        - "sys_epoll_ctl"
+        - "sys_newfstatat"
+        - "sys_epoll_pwait"
+
+  # 2. raw_syscalls 관문에서 시스템 콜 번호(index 0) 추출 및 필터링
+  tracepoints:
+    - subsystem: "raw_syscalls"
+      event: "sys_enter"
+      args:
+        - index: 0   # ★ 핵심: 0번 인자(시스템 콜 ID)를 gRPC로 넘겨줌
+          type: "uint64"
+      selectors:
+        - matchNamespaces:
+          - "test"
+        - matchArgs:
+            - index: 0
+              operator: "InMap"
+              values:
+                - "list:janus-target-syscalls"

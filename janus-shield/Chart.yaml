@@ -1,6 +1,16 @@
 apiVersion: v2
 name: janus-shield
-description: Project Janus - eBPF & Decision Tree Cryptojacking Detection
+description: eBPF-based (Tetragon) Real-time Cryptojacking Detection Engine using Machine Learning
 type: application
 version: 1.0.0
-appVersion: "v3.0"
+appVersion: "v1.0"
+home: https://github.com/seoulorigin/Janus2  # 프로젝트 GitHub 주소
+maintainers:
+  - name: seoulorigin
+    email: seoulorigin@gmail.com
+keywords:
+  - ebpf
+  - tetragon
+  - machine-learning
+  - security
+  - cryptojacking

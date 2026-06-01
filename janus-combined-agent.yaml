@@ -1,0 +1,90 @@
+# ============================================================
+# 1. TracingPolicy 단어장(CRD) 등록
+# ============================================================
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: tracingpolicies.cilium.io
+spec:
+  group: cilium.io
+  names:
+    kind: TracingPolicy
+    listKind: TracingPolicyList
+    plural: tracingpolicies
+    singular: tracingpolicy
+    shortNames:
+    - tp
+  scope: Cluster
+  versions:
+  - name: v1alpha1
+    served: true
+    storage: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        x-kubernetes-preserve-unknown-fields: true
+    subresources:
+      status: {}
+
+---
+# ============================================================
+# 2. [Tetragon 메인 + DT AI 사이드카] 통합 데몬셋
+# ============================================================
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: janus-secure-agent
+  namespace: cl-security
+  labels:
+    app: janus-secure-agent
+spec:
+  selector:
+    matchLabels:
+      app: janus-secure-agent
+  template:
+    metadata:
+      labels:
+        app: janus-secure-agent
+    spec:
+      hostNetwork: true
+      hostPID: true
+      containers:
+        # ------------------------------------------------------------
+        # [메인 컨테이너] Tetragon 센서
+        # ------------------------------------------------------------
+        - name: tetragon
+          image: quay.io/cilium/tetragon:v1.1.0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: bpf-fs
+              mountPath: /sys/fs/bpf
+            - name: os-release
+              mountPath: /usr/lib/os-release
+              readOnly: true
+            - name: src-volume
+              mountPath: /usr/src
+
+        # ------------------------------------------------------------
+        # [사이드카 컨테이너] 질문자님의 DT AI 분석 엔진!
+        # ------------------------------------------------------------
+        - name: janus-ml-sidecar
+          image: janus-ml-sidecar:v1.5  # 로컬 이미지 명시
+          imagePullPolicy: Never        # 로컬 이미지 강제 사용
+          # 완벽하게 같은 파드에 묶여 있으므로, 파이썬 코드에서 
+          # target_address = 'localhost:54321'로 찌르면 즉시 연결됩니다.
+
+      volumes:
+        - name: bpf-fs
+          hostPath:
+            path: /sys/fs/bpf
+            type: DirectoryOrCreate
+        - name: os-release
+          hostPath:
+            path: /usr/lib/os-release
+            type: FileOrCreate
+        - name: src-volume
+          hostPath:
+            path: /usr/src
+            type: DirectoryOrCreate

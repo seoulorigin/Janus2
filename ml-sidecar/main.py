@@ -3,7 +3,6 @@ import time
 import logging
 import joblib
 import numpy as np
-from collections import deque
 
 # 캡슐화된 tetragon 패키지 내부에서 통신 및 데이터 구조체 모듈 호출
 from tetragon import events_pb2
@@ -27,12 +26,17 @@ SYSCALL_MAP = {
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - [%(levelname)s] - %(message)s')
 
 def connect_and_stream(model):
+    # K8s 호스트 네트워크나 사이드카에서 Tetragon gRPC 포트에 접근하기 위한 주소
     target_address = 'localhost:54321'
     backoff = 1
     max_backoff = 64
+
+    total_eval_count = 0
+    total_normal_count = 0
+    total_mal_count = 0
     
-    # 5-gram Non-overlapping 데이터를 쌓을 논리적 메모리 버퍼 
-    syscall_buffer = deque(maxlen=5)
+    # ★ 핵심: 프로세스(exec_id)별로 독립적인 5-gram 버퍼를 관리하는 딕셔너리
+    process_buffers = {}
 
     while True:
         try:
@@ -50,34 +54,82 @@ def connect_and_stream(model):
             backoff = 1 
 
             for response in response_iterator:
-                # tracepoint가 아닌 kprobe 이벤트를 수신
                 if response.HasField("process_tracepoint"):
                     tp_event = response.process_tracepoint
         
-                    # 3. 서브시스템이 'syscalls' 인 이벤트만 처리
-                    if tp_event.subsys == "syscalls":
+                    # 서브시스템이 'syscalls' 인 이벤트만 처리
+                    if tp_event.subsys == "raw_syscalls" and tp_event.event == "sys_enter":
                         # "sys_enter_read" 같은 이벤트 이름을 숫자로 변환
                         syscall_number = SYSCALL_MAP.get(tp_event.event)
         
-                        # 매핑 테이블에 존재하는 11개의 타겟 함수인 경우에만 버퍼에 적재
-                        if syscall_number is not None:
-                            syscall_buffer.append(syscall_number)
+                        # ★ 수정됨: YAML에서 args 배열에 시스템 콜 번호를 담아 보냈으므로 이를 직접 추출
+                        if len(tp_event.args) > 0:
+                            # gRPC Protobuf에서 uint64 타입 인자값 추출
+                            syscall_number = tp_event.args[0].uint64_arg
+                            
+                            # 이벤트를 발생시킨 파드 이름과 고유 프로세스 ID 추출
+                            pod_name = tp_event.process.pod.name if tp_event.process.pod else "Unknown-Pod"
+                            exec_id = tp_event.process.exec_id
+                            
+                            # 해당 프로세스의 버퍼가 없으면 새로 생성
+                            if exec_id not in process_buffers:
+                                process_buffers[exec_id] = []
+                            
+                            current_buffer = process_buffers[exec_id]
+                            current_buffer.append(syscall_number)
             
-                            # 5-gram 배열 완성 시 ML 추론
-                            if len(syscall_buffer) == 5:
-                                input_data = np.array(syscall_buffer).reshape(1, -1)
+                            # 5-gram 배열 완성 시 ML 추론 (Non-overlapping)
+                            if len(current_buffer) == 5:
+                                # 모델 입력을 위해 2D 배열로 변환
+                                input_data = np.array(current_buffer).reshape(1, -1)
                                 prediction = model.predict(input_data)[0]
+
+                                proba = model.predict_proba(input_data)[0]
+
+                                total_eval_count += 1
                 
-                                if prediction == 1:
-                                    logging.warning(f"🚨 [탐지] 크립토재킹 의심 행위 발견! 패턴: {list(syscall_buffer)}")
+                                # 악성(크립토재킹) 탐지 시 (학습 라벨 기준에 맞춰 0 또는 1 확인 필요)
+                                if prediction == 0: 
+                                    total_mal_count += 1
+                                    logging.warning(f"🚨 [탐지] {pod_name} 패턴: {current_buffer}")
                                 else:
-                                    logging.info(f"✅ [정상] 일반 프로세스 패턴: {list(syscall_buffer)}")
+                                    total_normal_count += 1
+                                    logging.info(f"✅ [정상] {pod_name} 패턴: {current_buffer}")
+                                
+                                # ★ 핵심: 추론이 끝난 해당 프로세스의 버퍼만 깔끔하게 비움 (다음 5-gram 수집 시작)
+                                current_buffer.clear()
+
+                                if total_eval_count % 1000 == 0:
+                                    logging.info("\n" + "="*60)
+                                    logging.info(f"📊 [중간 평가 리포트] 현재까지 분석한 총 5-gram 패턴: {total_eval_count}개")
+                                    logging.info(f"   ▶ 정상(Normal) 누적: {total_normal_count}개")
+                                    logging.info(f"   ▶ 악성(Malware) 누적: {total_mal_count}개")
+                                    
+                                    # 총 판단 (전체 중 악성 비율로 판단)
+                                    mal_ratio = (total_mal_count / total_eval_count) * 100
+                                    
+                                    if mal_ratio > 10.0:
+                                        logging.warning(f"⚠️ [시스템 상태: 심각] 악성 패턴 비율이 {mal_ratio:.1f}% 입니다. 크립토재킹 공격이 확실시됩니다!")
+                                    elif mal_ratio > 0.0:
+                                        logging.warning(f"⚠️ [시스템 상태: 경고] 악성 패턴이 일부 감지되었습니다. 추적 관찰이 필요합니다.")
+                                    else:
+                                        logging.info("✅ [시스템 상태: 안전] 감지된 악성 패턴이 없습니다. 클린 상태입니다.")
+                                        
+                                    logging.info("="*60)
+                                    logging.info("사용자 확인을 위해 10초간 로그 출력을 일시 정지합니다...\n")
+                                    
+                                    # 10초 대기
+                                    time.sleep(10)
+                                    
+                                    logging.info("▶ 다시 실시간 분석을 재개합니다!\n")
 
         except grpc.RpcError as e:
             logging.error(f"gRPC 세션 강제 단절 발생 (상세: {e.details()})")
             logging.info(f"시스템 안정성을 위해 {backoff}초 동안 실행 유예 후 재연결 루프를 수행합니다...")
             time.sleep(backoff)
             backoff = min(backoff * 2, max_backoff)
+            # 연결이 끊어지면 꼬여있을 수 있는 버퍼들을 완전히 초기화하여 메모리 누수 방지
+            process_buffers.clear()
 
 if __name__ == '__main__':
     logging.info("========================================================")
@@ -85,7 +137,8 @@ if __name__ == '__main__':
     logging.info("========================================================")
     
     # K8s 사이드카 컨테이너 구동 시, 메모리에 모델을 단 한 번만 적재(Singleton Pattern)
-    model_path = 'cryptojacking_dt_model.joblib'
+    # 훈련하신 모델의 실제 파일명과 맞는지 확인해주세요.
+    model_path = 'cryptojacking_dt_model_v2.joblib' 
     
     try:
         logging.info(f"추론 엔진(Decision Tree) 로드 중: {model_path}")
@@ -94,6 +147,12 @@ if __name__ == '__main__':
         
         # 모델 객체를 통신 함수로 주입하여 무한 루프 실행
         connect_and_stream(dt_model)
+    
+    except KeyboardInterrupt:
+        # ★ 사용자가 Ctrl+C를 눌렀을 때 실행되는 영역
+        print("\n")
+        logging.warning("🛑 [시스템 종료] 사용자에 의해 강제 종료되었습니다 (Ctrl+C).")
+        os._exit(0)  # gRPC 통신 스레드까지 깔끔하게 즉시 강제 종료!
         
     except Exception as e:
         logging.error(f"모델 로드 실패. 파일 경로와 환경을 다시 확인하십시오: {e}")

@@ -4,6 +4,9 @@ metadata:
   name: janus-tracepoint-exact
   namespace: cl-security
 spec:
+  podSelector:
+    matchLabels:
+      run: test-nginx
   tracepoints:
     - subsystem: "syscalls"
       event: "sys_enter_read"
