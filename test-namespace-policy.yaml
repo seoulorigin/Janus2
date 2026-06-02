@@ -1,8 +1,8 @@
 apiVersion: cilium.io/v1alpha1
-kind: TracingPolicyNamespaced    # 👈 여기 변경!
+kind: TracingPolicyNamespaced    
 metadata:
   name: janus-raw-syscalls-policy
-  namespace: test                # 👈 감시할 네임스페이스 지정!
+  namespace: test                
 spec:
   tracepoints:
     - subsystem: "syscalls"
@@ -22,12 +22,12 @@ spec:
     - subsystem: "syscalls"
       event: "sys_enter_epoll_pwait"
     - subsystem: "syscalls"
-      event: "sys_enter_setsockopt"
-    - subsystem: "syscalls"
       event: "sys_enter_writev"
     - subsystem: "syscalls"
-      event: "sys_enter_gettid"
+      event: "sys_enter_access"
     - subsystem: "syscalls"
       event: "sys_enter_sendmsg"
     - subsystem: "syscalls"
-      event: "sys_enter_access"
+      event: "sys_enter_setsockopt"
+    - subsystem: "syscalls"
+      event: "sys_enter_gettid"
