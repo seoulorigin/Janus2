@@ -1,0 +1,10 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata:
+  name: test-pod-file-tracker
+  namespace: test
+spec:
+  kprobes:
+    - call: "sys_openat"   # 함수명에서 enter_를 제외하고 실제 커널 기호명을 직접 찌릅니다.
+      syscall: true
+      args: []

@@ -1,0 +1,12 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: janus-master-policy
+spec:
+  tracepoints:
+    # 1. 파일 열기 감시 (모든 아키텍처 공통)
+    - subsystem: "syscalls"
+      event: "sys_enter_openat"
+    # 2. 파일 읽기 감시 (cat은 이걸 무조건 미친듯이 씁니다)
+    - subsystem: "syscalls"
+      event: "sys_enter_read"

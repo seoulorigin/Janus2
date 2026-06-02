@@ -25,10 +25,17 @@ spec:
         # ------------------------------------------------------------
         - name: tetragon
           image: quay.io/cilium/tetragon:v1.1.0
+          env:
+          - name: NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
           imagePullPolicy: IfNotPresent
           args:
             - --enable-k8s-api=true
             - --enable-policy-filter=true
+            - --enable-tracing-policy-crd=true
+            - --enable-pod-info=true
           securityContext:
             privileged: true
           volumeMounts:
@@ -39,12 +46,18 @@ spec:
               readOnly: true
             - name: src-volume
               mountPath: /usr/src
+            # ★ 2. 컨테이너 내부에 소켓 마운트 (추가)
+            - name: runtime-socket
+              mountPath: /var/run/containerd/containerd.sock
+              readOnly: true
+            - name: sys-kernel-debug
+              mountPath: /sys/kernel/debug
 
         # ------------------------------------------------------------
         # [사이드카 컨테이너] 질문자님의 DT AI 분석 엔진!
         # ------------------------------------------------------------
         - name: janus-ml-sidecar
-          image: janus-ml-sidecar:v1.6.7  # 로컬 이미지 명시
+          image: janus-ml-sidecar:v2.1.1  # 로컬 이미지 명시 (======수정 후 테스트!!!!!=====)
           imagePullPolicy: Never        # 로컬 이미지 강제 사용
           # 완벽하게 같은 파드에 묶여 있으므로, 파이썬 코드에서 
           # target_address = 'localhost:54321'로 찌르면 즉시 연결됩니다.
@@ -62,3 +75,11 @@ spec:
           hostPath:
             path: /usr/src
             type: DirectoryOrCreate
+        - name: runtime-socket
+          hostPath:
+            path: /var/run/containerd/containerd.sock
+            type: Socket
+        - name: sys-kernel-debug
+          hostPath:
+            path: /sys/kernel/debug
+            type: Directory

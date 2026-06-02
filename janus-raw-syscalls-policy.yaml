@@ -10,8 +10,6 @@ spec:
     - subsystem: "syscalls"
       event: "sys_enter_read"
     - subsystem: "syscalls"
-      event: "sys_enter_write"
-    - subsystem: "syscalls"
       event: "sys_enter_poll"
     - subsystem: "syscalls"
       event: "sys_enter_ioctl"
