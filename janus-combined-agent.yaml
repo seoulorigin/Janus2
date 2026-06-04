@@ -36,6 +36,7 @@ spec:
             - --enable-policy-filter=true
             - --enable-tracing-policy-crd=true
             - --enable-pod-info=true
+            - --server-address=localhost:54321
           securityContext:
             privileged: true
           volumeMounts:

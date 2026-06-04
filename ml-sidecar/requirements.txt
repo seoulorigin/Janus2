@@ -3,3 +3,4 @@ grpcio-tools
 scikit-learn==1.6.1
 numpy
 joblib
+requests

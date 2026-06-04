@@ -1,21 +1,77 @@
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: janus-ml-agent
+  name: janus-secure-agent
   namespace: {{ .Values.namespace }}
   labels:
-    app: janus-ml-agent
+    app: janus-secure-agent
 spec:
   selector:
     matchLabels:
-      app: janus-ml-agent
+      app: janus-secure-agent
   template:
     metadata:
       labels:
-        app: janus-ml-agent
+        app: janus-secure-agent
     spec:
-      hostNetwork: true  # ★ 핵심: 노드 네트워크를 타고 공식 Tetragon(50051)에 연결
+      hostNetwork: true
+      hostPID: true
       containers:
+        - name: tetragon
+          image: "{{ .Values.tetragon.image.repository }}:{{ .Values.tetragon.image.tag }}"
+          env:
+          - name: NODE_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
+          imagePullPolicy: {{ .Values.tetragon.image.pullPolicy }}
+          args:
+            - --enable-k8s-api=true
+            - --enable-policy-filter=true
+            - --enable-tracing-policy-crd=true
+            - --enable-pod-info=true
+            - --server-address=localhost:{{ .Values.tetragon.port }}
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: bpf-fs
+              mountPath: /sys/fs/bpf
+            - name: os-release
+              mountPath: /usr/lib/os-release
+              readOnly: true
+            - name: src-volume
+              mountPath: /usr/src
+            - name: runtime-socket
+              mountPath: /var/run/containerd/containerd.sock
+              readOnly: true
+            - name: sys-kernel-debug
+              mountPath: /sys/kernel/debug
+
         - name: janus-ml-sidecar
-          image: {{ .Values.image.ml_sidecar }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ .Values.janusMlSidecar.image.repository }}:{{ .Values.janusMlSidecar.image.tag }}"
+          imagePullPolicy: {{ .Values.janusMlSidecar.image.pullPolicy }}
+          env:
+          - name: SLACK_WEBHOOK_URL
+            value: {{ .Values.slackWebHookURL}}
+
+      volumes:
+        - name: bpf-fs
+          hostPath:
+            path: /sys/fs/bpf
+            type: DirectoryOrCreate
+        - name: os-release
+          hostPath:
+            path: /usr/lib/os-release
+            type: FileOrCreate
+        - name: src-volume
+          hostPath:
+            path: /usr/src
+            type: DirectoryOrCreate
+        - name: runtime-socket
+          hostPath:
+            path: /var/run/containerd/containerd.sock
+            type: Socket
+        - name: sys-kernel-debug
+          hostPath:
+            path: /sys/kernel/debug
+            type: Directory

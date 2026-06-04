@@ -1,5 +1,23 @@
-namespace: "cl-security"
+namespace: cl-security
 
-image:
-  ml_sidecar: "ghcr.io/seoulorigin/janus-ml-sidecar:v1.0.0"
-  pullPolicy: IfNotPresent
+targetNamespace: test
+
+serviceAccount:
+  name: default
+rbac:
+  clusterRoleName: cluster-admin
+
+tetragon:
+  image:
+    repository: quay.io/cilium/tetragon
+    tag: v1.1.0
+    pullPolicy: IfNotPresent
+  port: 54321
+
+janusMlSidecar:
+  image:
+    repository: seoulorigin/janus-ml-sidecar
+    tag: v3.1
+    pullPolicy: IfNotPresent
+
+slackWebHookURL: # SLACK_WEBHOOK_URL 입력

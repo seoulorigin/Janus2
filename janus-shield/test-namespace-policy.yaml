@@ -1,0 +1,33 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced    
+metadata:
+  name: janus-raw-syscalls-policy
+  namespace: test                
+spec:
+  tracepoints:
+    - subsystem: "syscalls"
+      event: "sys_enter_read"
+    - subsystem: "syscalls"
+      event: "sys_enter_poll"
+    - subsystem: "syscalls"
+      event: "sys_enter_sched_yield"
+    - subsystem: "syscalls"
+      event: "sys_enter_sendto"
+    - subsystem: "syscalls"
+      event: "sys_enter_recvfrom"
+    - subsystem: "syscalls"
+      event: "sys_enter_epoll_ctl"
+    - subsystem: "syscalls"
+      event: "sys_enter_newfstatat"
+    - subsystem: "syscalls"
+      event: "sys_enter_epoll_pwait"
+    - subsystem: "syscalls"
+      event: "sys_enter_writev"
+    - subsystem: "syscalls"
+      event: "sys_enter_access"
+    - subsystem: "syscalls"
+      event: "sys_enter_sendmsg"
+    - subsystem: "syscalls"
+      event: "sys_enter_setsockopt"
+    - subsystem: "syscalls"
+      event: "sys_enter_gettid"
