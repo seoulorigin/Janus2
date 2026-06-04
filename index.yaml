@@ -1,0 +1,17 @@
+apiVersion: v1
+entries:
+  janus-shield:
+  - apiVersion: v2
+    appVersion: "3.1"
+    created: "2026-06-04T09:05:06.413063997Z"
+    description: eBPF(Tetragon) and ML-based Cryptojacking Detection Framework
+    digest: 5325eb6583cd6fab9405ddf2aca3a787a0703509099ce855ee16faddb3dd22bf
+    home: https://github.com/seoulorigin/Janus2
+    maintainers:
+    - name: seoulorigin
+    name: janus-shield
+    type: application
+    urls:
+    - https://seoulorigin.github.io/Janus2/janus-shield-1.0.0.tgz
+    version: 1.0.0
+generated: "2026-06-04T09:05:06.412454733Z"
