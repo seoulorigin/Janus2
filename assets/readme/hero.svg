@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+  <title id="t">JANUS2 — eBPF와 결정트리 기반 크립토재킹 탐지</title>
+  <desc id="d">커널에서 시스템콜을 수집해 최근 5개 호출 순서를 결정트리로 판정하고, 악성 판정이 5회 쌓이면 Slack으로 경보하는 흐름</desc>
+  <style>
+    text{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif}
+    .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  </style>
+  <rect width="1200" height="360" rx="20" fill="#0B0F14"/>
+  <g stroke="#1E2A36" stroke-width="1">
+    <path d="M0 90H1200M0 180H1200M0 270H1200"/>
+  </g>
+  <g stroke="#2A3947" stroke-width="2">
+    <path d="M56 34v8M56 318v8M56 34v292"/>
+  </g>
+
+  <text x="80" y="58" class="mono" font-size="15" letter-spacing="2.5" fill="#8A97A3">EBPF TRACING · DECISION TREE · KUBERNETES</text>
+  <text x="76" y="156" font-size="98" font-weight="800" letter-spacing="-2" fill="#F2F5F7">JANUS2</text>
+  <text x="80" y="204" font-size="26" font-weight="700" fill="#FFD27A">커널의 시스템콜 5개로 크립토재킹을 판정한다</text>
+  <rect x="80" y="228" width="5" height="66" fill="#FFB020"/>
+  <text x="100" y="252" font-size="19" fill="#C6D0DA">이미지 스캔에 잡히지 않는 실행 중 채굴을,</text>
+  <text x="100" y="282" font-size="19" font-weight="700" fill="#F2F5F7">eBPF가 엿듣고 결정트리가 가려낸다</text>
+
+  <rect x="660" y="36" width="484" height="288" rx="14" fill="#121821" stroke="#24303C"/>
+  <text x="684" y="66" class="mono" font-size="14" letter-spacing="1.5" fill="#8A97A3">ML SIDECAR · SLIDING WINDOW</text>
+  <text x="1120" y="66" class="mono" font-size="14" fill="#5F6E7D" text-anchor="end">gRPC :54321</text>
+
+  <g>
+    <rect x="684" y="84" width="80" height="66" rx="8" fill="#0B0F14" stroke="#2A3947"/>
+    <text x="724" y="126" class="mono" font-size="28" font-weight="700" fill="#F2F5F7" text-anchor="middle">24</text>
+    <rect x="773" y="84" width="80" height="66" rx="8" fill="#0B0F14" stroke="#2A3947"/>
+    <text x="813" y="126" class="mono" font-size="28" font-weight="700" fill="#F2F5F7" text-anchor="middle">202</text>
+    <rect x="862" y="84" width="80" height="66" rx="8" fill="#0B0F14" stroke="#2A3947"/>
+    <text x="902" y="126" class="mono" font-size="28" font-weight="700" fill="#F2F5F7" text-anchor="middle">281</text>
+    <rect x="951" y="84" width="80" height="66" rx="8" fill="#0B0F14" stroke="#2A3947"/>
+    <text x="991" y="126" class="mono" font-size="28" font-weight="700" fill="#F2F5F7" text-anchor="middle">24</text>
+    <rect x="1040" y="84" width="80" height="66" rx="8" fill="#0B0F14" stroke="#2A3947"/>
+    <text x="1080" y="126" class="mono" font-size="28" font-weight="700" fill="#F2F5F7" text-anchor="middle">202</text>
+  </g>
+  <text x="684" y="180" font-size="17" fill="#8A97A3">최근 시스템콜 5개 <tspan fill="#5F6E7D">·</tspan> 호출 순서가 행동 지문이 된다</text>
+
+  <rect x="684" y="198" width="436" height="102" rx="10" fill="#0B0F14" stroke="#24303C"/>
+  <text x="704" y="228" class="mono" font-size="13" letter-spacing="1.5" fill="#8A97A3">PREDICTION</text>
+  <text x="704" y="274" font-size="30" font-weight="800" fill="#FFB020">악성</text>
+  <path d="M950 214V284" stroke="#24303C"/>
+  <text x="972" y="240" font-size="16" fill="#C6D0DA">5회 누적 시</text>
+  <text x="972" y="274" font-size="21" font-weight="700" fill="#F2F5F7">Slack 경보</text>
+</svg>
